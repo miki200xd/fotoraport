@@ -90,6 +90,15 @@ details.ocr{font-size:11px;color:var(--mut);margin-top:6px}
 details.lst>summary{font-weight:700;padding:8px 0;cursor:pointer}
 .stk{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0;margin-top:8px;border-top:1px solid var(--ln)}
 details.ocr pre{white-space:pre-wrap;max-height:160px;overflow:auto}
+/* ściąga szafy */
+.sp h3{margin:0 0 4px;font-size:18px;display:flex;gap:8px;align-items:center}.sp h3 .u{margin-left:auto;font-size:12px;color:var(--mut);font-weight:500}
+.sp.LWL{border-left:6px solid #1b8a3a}.sp.CU{border-left:6px solid #1565c0}.sp.ODF{border-left:6px solid #8a94a0}
+.sl{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);font-size:14px}
+.sl>b{width:46px;flex:none;font-family:ui-monospace,Consolas,monospace}
+.sl button{font:inherit;font-weight:700;border:1px solid var(--ln);background:var(--bg);color:var(--ac);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.sl .i{margin-left:auto;text-align:right;font-size:11px;color:var(--mut);overflow-wrap:anywhere}
+.sl.no{color:var(--mut)}
+.swarn{background:#fff3cd;color:#7a4d00;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:600;margin:4px 0 8px}.swarn.bad{background:#fde0e0;color:#8e1b1b}
 /* dolny pasek sprawdzania pod kciukiem: bieżący cel + Cofnij / Niezgodny / Pomiń / Powtórz */
 #aBar .tg{font-size:19px;font-weight:700;line-height:1.2}
 #aBar .tg small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
@@ -132,6 +141,7 @@ details.ocr pre{white-space:pre-wrap;max-height:160px;overflow:auto}
 
 <header>
   <h1 id="title">Data Center</h1>
+  <button id="bRack">🗄 Szafa</button>
   <button id="bMode">Kable ›</button>
   <button id="bList">Lista (<span id="cnt">0</span>)</button>
 </header>
@@ -219,6 +229,17 @@ details.ocr pre{white-space:pre-wrap;max-height:160px;overflow:auto}
   <div class="row"><button class="b g" id="bBack" style="flex:1">‹ Wróć do skanowania</button></div>
   <div class="row" style="margin-top:20px"><button class="b bad" id="bWipe" style="flex:1">Usuń całą listę</button></div>
   <div class="foot">Dotknij szafy, żeby ją otworzyć i poprawić.</div>
+</div>
+
+<div class="wrap hide" id="vRack">
+  <div class="card">
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:1"><label class="f">Sala</label><select id="sRoom"></select></div>
+      <div style="flex:1.6"><label class="f">Szafa</label><div class="row" style="gap:4px"><button class="b g rkb" id="sPrev">‹</button><input id="sRack" class="big" placeholder="C11" autocapitalize="characters" style="flex:1;min-width:0"><button class="b g rkb" id="sNext">›</button></div></div>
+    </div>
+  </div>
+  <div id="sBody"></div>
+  <div class="foot">Plan z projektu (RZ5B: V09_3 z 04.12 + nasze listy S/N), nie stan sprawdzony w szafie.<br>Dotknij „→ szafa”, żeby przejść na drugi koniec.<br>powered by WAC</div>
 </div>
 
 <div id="dlg"><div class="card"><div id="dlgTx" style="margin-bottom:12px"></div>
@@ -748,6 +769,9 @@ const PROJ_DC110=[{"r":"RZ2B","v":"D07","vp":"P09","vo":"1-6","n":"D08","np":"P0
 for(const [r,R,R2] of [['RZ2B','D08','D07'],['RZ2B','E08','E07'],['RZ3B','C08','C07'],['RZ3B','E08','E07']])
   for(const x of PROJ_DC110){ if(x.r!==r) continue;
     if(x.v===R&&x.n===R2&&x.vp==='P05') x.vp='P02'; if(x.n===R&&x.v===R2&&x.np==='P05') x.np='P02'; }
+// RZ5B (07.12.2026): rzędy A–F wg V09_3 z 04.12 i naszych list S/N – [von,panel,porty,nach,panel,porty,typ,m,S/N]
+const RZ5B_ADD=[["C12","P05","1+2","C13","P02","1+2","LWL",10,"020OSI011138940013"],["C12","P05","3+4","C13","P02","3+4","LWL",10,"020OSI011138940014"],["C12","P06","1+2","C14","P02","1+2","LWL",10,"020OSI011138940015"],["C12","P06","3+4","C14","P02","3+4","LWL",10,"020OSI011138940016"],["D12","P05","1+2","D13","P02","1+2","LWL",10,"020OSI011138940020"],["D12","P05","3+4","D13","P02","3+4","LWL",10,"020OSI011138940022"],["E12","P05","1+2","E13","P02","1+2","LWL",10,"020OSI011138940023"],["E12","P05","3+4","E13","P02","3+4","LWL",10,"020OSI011138940024"],["F12","P05","1+2","F13","P02","1+2","LWL",10,"020OSI011138940026"],["F12","P05","3+4","F13","P02","3+4","LWL",10,"020OSI011138940027"],["F12","P06","1+2","F14","P02","1+2","LWL",10,"020OSI011138940028"],["F12","P06","3+4","F14","P02","3+4","LWL",10,"020OSI011138940029"],["C12","P07","1+2","C15","P02","1+2","LWL",11,"020OSI011138950013"],["C12","P07","3+4","C15","P02","3+4","LWL",11,"020OSI011138950014"],["D12","P06","1+2","D15","P02","1+2","LWL",11,"020OSI011138950015"],["D12","P06","3+4","D15","P02","3+4","LWL",11,"020OSI011138950016"],["E12","P06","1+2","E15","P02","1+2","LWL",11,"020OSI011138950017"],["E12","P06","3+4","E15","P02","3+4","LWL",11,"020OSI011138950018"],["F12","P07","1+2","F15","P02","1+2","LWL",11,"020OSI011138950019"],["F12","P07","3+4","F15","P02","3+4","LWL",11,"020OSI011192140001"],["C12","P08","1+2","C16","P02","1+2","LWL",12,"020OSI011138960013"],["C12","P08","3+4","C16","P02","3+4","LWL",12,"020OSI011138960014"],["D12","P07","1+2","D16","P02","1+2","LWL",12,"020OSI011138960015"],["D12","P07","3+4","D16","P02","3+4","LWL",12,"020OSI011138960016"],["E12","P07","1+2","E16","P02","1+2","LWL",12,"020OSI011138960017"],["E12","P07","3+4","E16","P02","3+4","LWL",12,"020OSI011138960018"],["F12","P08","1+2","F16","P02","1+2","LWL",12,"020OSI011138960019"],["F12","P08","3+4","F16","P02","3+4","LWL",12,"020OSI011138960020"],["A12","P09","1+2","A17","P02","1+2","LWL",13,"020OSI011138970013"],["A12","P09","3+4","A17","P02","3+4","LWL",13,"020OSI011138970014"],["C12","P09","1+2","C17","P02","1+2","LWL",13,"020OSI011138970015"],["C12","P09","3+4","C17","P02","3+4","LWL",13,"020OSI011138970016"],["D12","P08","1+2","D17","P02","1+2","LWL",13,"020OSI011138970017"],["D12","P08","3+4","D17","P02","3+4","LWL",13,"020OSI011138970018"],["E12","P08","1+2","E17","P02","1+2","LWL",13,"020OSI011138970019"],["E12","P08","3+4","E17","P02","3+4","LWL",13,"020OSI011138970020"],["F12","P09","1+2","F17","P02","1+2","LWL",13,"020OSI011138970021"],["F12","P09","3+4","F17","P02","3+4","LWL",13,"020OSI011138970022"],["A12","P10","1+2","A18","P02","1+2","LWL",14,"020OSI011138980013"],["A12","P10","3+4","A18","P02","3+4","LWL",14,"020OSI011138980014"],["B12","P09","1+2","B18","P02","1+2","LWL",14,"020OSI011138980015"],["B12","P09","3+4","B18","P02","3+4","LWL",14,"020OSI011138980016"],["C12","P10","1+2","C18","P02","1+2","LWL",14,"020OSI011138980017"],["C12","P10","3+4","C18","P02","3+4","LWL",14,"020OSI011138980018"],["D12","P09","1+2","D18","P02","1+2","LWL",14,"020OSI011138980019"],["D12","P09","3+4","D18","P02","3+4","LWL",14,"020OSI011138980020"],["E12","P09","1+2","E18","P02","1+2","LWL",14,"020OSI011138980021"],["E12","P09","3+4","E18","P02","3+4","LWL",14,"020OSI011138980022"],["F12","P10","1+2","F18","P02","1+2","LWL",14,"020OSI011138980023"],["F12","P10","3+4","F18","P02","3+4","LWL",14,"020OSI011060270001"],["A12","P11","1+2","A19","P02","1+2","LWL",15,"020OSI011138990013"],["A12","P11","3+4","A19","P02","3+4","LWL",15,"020OSI011138990014"],["B12","P10","1+2","B19","P02","1+2","LWL",15,"020OSI011138990015"],["B12","P10","3+4","B19","P02","3+4","LWL",15,"020OSI011138990016"],["C12","P11","1+2","C19","P02","1+2","LWL",15,"020OSI011138990017"],["C12","P11","3+4","C19","P02","3+4","LWL",15,"020OSI011138990018"],["D12","P10","1+2","D19","P02","1+2","LWL",15,"020OSI011138990019"],["D12","P10","3+4","D19","P02","3+4","LWL",15,"020OSI011138990020"],["E12","P10","1+2","E19","P02","1+2","LWL",15,"020OSI011138990021"],["E12","P10","3+4","E19","P02","3+4","LWL",15,"020OSI011138990022"],["F12","P11","1+2","F19","P02","1+2","LWL",15,"020OSI011138990023"],["F12","P11","3+4","F19","P02","3+4","LWL",15,"020OSI011138990024"],["A12","P12","1+2","A20","P02","1+2","LWL",16,"020OSI011139000013"],["A12","P12","3+4","A20","P02","3+4","LWL",16,"020OSI011139000014"],["B12","P11","1+2","B20","P02","1+2","LWL",16,"020OSI011139000015"],["B12","P11","3+4","B20","P02","3+4","LWL",16,"020OSI011139000016"],["C12","P12","1+2","C20","P02","1+2","LWL",16,"020OSI011139000017"],["C12","P12","3+4","C20","P02","3+4","LWL",16,"020OSI011139000018"],["D12","P11","1+2","D20","P02","1+2","LWL",16,"020OSI011139000019"],["D12","P11","3+4","D20","P02","3+4","LWL",16,"020OSI011139000020"],["E12","P11","1+2","E20","P02","1+2","LWL",16,"020OSI011139000021"],["E12","P11","3+4","E20","P02","3+4","LWL",16,"020OSI011139000022"],["F12","P12","1+2","F20","P02","1+2","LWL",16,"020OSI011139000023"],["F12","P12","3+4","F20","P02","3+4","LWL",16,"020OSI011139000024"],["C11","P05","1+2","C12","P02","1+2","LWL",10,"020OSI011138940017"],["C11","P05","3+4","C12","P02","3+4","LWL",10,"020OSI011138940018"],["D11","P04","1+2","D12","P03","1+2","LWL",10,"020OSI011138940019"],["D11","P04","3+4","D12","P03","3+4","LWL",10,"020OSI011138940025"],["E11","P06","1+2","E12","P02","1+2","LWL",10,"020OSI011138940030"],["E11","P06","3+4","E12","P02","3+4","LWL",10,"020OSI011138940031"],["F11","P05","1+2","F12","P03","1+2","LWL",10,"020OSI011138940021"],["F11","P05","3+4","F12","P03","3+4","LWL",10,"020OSI011138940032"],["C11","P04","1+2","D11","P07","1+2","LWL",17,"020OSI011139010001"],["E11","P07","1+2","F11","P04","1+2","LWL",17,"020OSI011139010002"],["E11","P07","3+4","F11","P04","3+4","LWL",17,"020OSI011139010003"],["B11","P07","1+2","C11","P03","1+2","LWL",18,"020OSI011139020013"],["B11","P07","3+4","C11","P03","3+4","LWL",18,"020OSI011139020015"],["C12","P03","1+2","D11","P07","3+4","LWL",18,"020OSI011139020014"],["D11","P05","1+2","E11","P08","1+2","LWL",18,"020OSI011139020016"],["D11","P05","3+4","E11","P08","3+4","LWL",18,"020OSI011139020017"],["E12","P04","1+2","F11","P02","1+2","LWL",18,"020OSI011058680001"],["E12","P04","3+4","F11","P02","3+4","LWL",18,"020OSI011192160001"],["B11","P08","1+2","E11","P03","1+2","LWL",27,"020OSI011139050001"],["B11","P08","3+4","E11","P03","3+4","LWL",27,"020OSI011139050002"],["C12","P03","3+4","D12","P02","3+4","LWL",35,"020OSI011139060001"],["E12","P03","1+2","F12","P02","3+4","LWL",35,"020OSI011139060002"],["C11","P04","3+4","D12","P02","1+2","LWL",36,"020OSI011139070002"],["E11","P09","1+2","F12","P02","1+2","LWL",36,"020OSI011139070001"],["D11","P06","1+2","F11","P06","1+2","LWL",41,"020OSI011139080001"],["D11","P06","3+4","F11","P06","3+4","LWL",41,"020OSI011139080002"],["A11","P07","1+2","D11","P03","1+2","LWL",44,"020OSI011139090001"],["A11","P07","3+4","D11","P03","3+4","LWL",44,"020OSI011139090002"],["A11","P08","1+2","F11","P03","1+2","LWL",53,"020OSI011139100001"],["A11","P08","3+4","F11","P03","3+4","LWL",53,"020OSI011139100002"],["C11","P09","1-6","C12","P01","1-6","CU",9,"FA26-28687/1"],["C11","P09","7-12","C12","P01","7-12","CU",9,"FA26-28687/2"],["C11","P09","13-18","C12","P01","13-18","CU",9,"FA26-28687/3"],["C11","P09","19-24","C12","P01","19-24","CU",9,"FA26-28687/4"],["D11","P09","1-6","D12","P01","1-6","CU",9,"FA26-28687/5"],["D11","P09","7-12","D12","P01","7-12","CU",9,"FA26-28687/6"],["D11","P09","13-18","D12","P01","13-18","CU",9,"FA26-28687/7"],["D11","P09","19-24","D12","P01","19-24","CU",9,"FA26-28687/8"],["E11","P09","1-6","E12","P01","1-6","CU",9,"FA26-28687/9"],["E11","P09","7-12","E12","P01","7-12","CU",9,"FA26-28687/10"],["E11","P09","13-18","E12","P01","13-18","CU",9,"FA26-28687/11"],["E11","P09","19-24","E12","P01","19-24","CU",9,"FA26-28687/12"],["F11","P09","1-6","F12","P01","1-6","CU",9,"FA26-28687/13"],["F11","P09","7-12","F12","P01","7-12","CU",9,"FA26-28687/14"],["F11","P09","13-18","F12","P01","13-18","CU",9,"FA26-28687/15"],["F11","P09","19-24","F12","P01","19-24","CU",9,"FA26-28687/16"],["C11","P10","1-6","C13","P01","1-6","CU",10,"FA26-28688/7"],["D11","P10","1-6","D13","P01","1-6","CU",10,"FA26-28688/8"],["E11","P10","1-6","E13","P01","1-6","CU",10,"FA26-28688/9"],["F11","P10","1-6","F13","P01","1-6","CU",10,"FA26-28688/10"],["C11","P10","7-12","C14","P01","1-6","CU",11,"FA26-28689/1"],["F11","P10","7-12","F14","P01","1-6","CU",11,"FA26-28689/2"],["C11","P10","13-18","C15","P01","1-6","CU",12,"FA26-28690/7"],["D11","P10","7-12","D15","P01","1-6","CU",12,"FA26-28690/8"],["E11","P10","7-12","E15","P01","1-6","CU",12,"FA26-28690/9"],["F11","P10","13-18","F15","P01","1-6","CU",12,"FA26-28690/10"],["C11","P10","19-24","C16","P01","1-6","CU",13,"FA26-28691/7"],["D11","P10","13-18","D16","P01","1-6","CU",13,"FA26-28691/8"],["E11","P10","13-18","E16","P01","1-6","CU",13,"FA26-28691/9"],["F11","P10","19-24","F16","P01","1-6","CU",13,"FA26-28691/10"],["A11","P11","1-6","A17","P01","1-6","CU",14,"FA26-28692/7"],["C11","P11","1-6","C17","P01","1-6","CU",14,"FA26-28692/8"],["D11","P10","19-24","D17","P01","1-6","CU",14,"FA26-28692/9"],["E11","P10","19-24","E17","P01","1-6","CU",14,"FA26-28692/10"],["F11","P11","1-6","F17","P01","1-6","CU",14,"FA26-28692/11"],["A11","P11","7-12","A18","P01","1-6","CU",15,"FA26-28693/7"],["B11","P11","1-6","B18","P01","1-6","CU",15,"FA26-28693/8"],["C11","P11","7-12","C18","P01","1-6","CU",15,"FA26-28693/9"],["D11","P11","1-6","D18","P01","1-6","CU",15,"FA26-28693/10"],["E11","P11","1-6","E18","P01","1-6","CU",15,"FA26-28693/11"],["F11","P11","7-12","F18","P01","1-6","CU",15,"FA26-28693/12"],["A11","P11","13-18","A19","P01","1-6","CU",16,"FA26-28694/7"],["B11","P11","7-12","B19","P01","1-6","CU",16,"FA26-28694/8"],["C11","P11","13-18","C19","P01","1-6","CU",16,"FA26-28694/9"],["D11","P11","7-12","D19","P01","1-6","CU",16,"FA26-28694/10"],["E11","P11","7-12","E19","P01","1-6","CU",16,"FA26-28694/11"],["F11","P11","13-18","F19","P01","1-6","CU",16,"FA26-28694/12"],["A11","P11","19-24","A20","P01","1-6","CU",17,"FA26-28695/7"],["B11","P11","13-18","B20","P01","1-6","CU",17,"FA26-28695/8"],["C11","P11","19-24","C20","P01","1-6","CU",17,"FA26-28695/9"],["D11","P11","13-18","D20","P01","1-6","CU",17,"FA26-28695/10"],["E11","P11","13-18","E20","P01","1-6","CU",17,"FA26-28695/11"],["F11","P11","19-24","F20","P01","1-6","CU",17,"FA26-28695/12"]];
+for(const [v,vp,vo,n,np,no,t,l,sn] of RZ5B_ADD) PROJ_DC110.push({r:"RZ5B",v,vp,vo,n,np,no,t,l,sn});
 let PROJ=S.proj||PROJ_DC110;
 // stary numer panelu -> numer z projektu (P02 -> P05 w tej szafie)
 function canonP(room,R,P){ if(!P) return P; for(const x of PROJ){ if(room&&x.r!==room) continue;
@@ -802,7 +826,7 @@ function pApply(){ const c=S.kab.cur; snApply(c); const x=pFind(c); if(!x) retur
 const _kCheck=kCheck; kCheck=function(c){ const out=_kCheck(c), ps=c.sn?pBySn(c.sn):null;
   if(!c.vRack||!c.nRack){
     if(ps) out.push(['o','wg listy ten S/N to: '+pTxt(ps)]);
-    else if(c.sn&&PROJ.some(x=>x.sn)) out.push(['w','Tego S/N nie ma na wczytanej liście']);
+    else if(c.sn&&S.proj&&PROJ.some(x=>x.sn)) out.push(['w','Tego S/N nie ma na wczytanej liście']);
     return out; }
   const x=pFind(c);
   if(!x) out.push(['w','Tej trasy nie ma w projekcie – sprawdź oznacznik']);
@@ -943,6 +967,9 @@ function aEnds(R){ const out=[]; if(!R) return out;
   for(const x of PROJ){ if(S.kRoom&&x.r!==S.kRoom) continue;
     if(isR(R,x,'v')) out.push({x,p:x.vp,pa:x.vpa||'',o:x.vo,fr:x.n,fp:x.np,fpa:x.npa||'',fo:x.no});
     if(isR(R,x,'n')) out.push({x,p:x.np,pa:x.npa||'',o:x.no,fr:x.v,fp:x.vp,fpa:x.vpa||'',fo:x.vo}); }
+  // ten sam numer panelu z dwoma typami (np. E11 P09 światłowód i RJ45): rozdzielone na 2 panele, nie mieszane
+  const ty={}; out.forEach(e=>{ (ty[e.p]=ty[e.p]||new Set()).add(e.x.t); });
+  out.forEach(e=>{ if(ty[e.p].size>1) e.p=e.p+' '+e.x.t; });
   return out; }
 // gniazdo 1–4 w panelu (4 miejsca): CU moduł k = porty 6k-5..6k, LWL 1+2 = 1,2 / 3+4 = 3,4
 function slotsOf(e){ const o=np(e.o); let m=o.match(/^(\d+)-(\d+)$/);
@@ -1266,6 +1293,71 @@ function arows(){ const T=q=>q==='ok'?'OK':(q==='bad'?'FEHLER':''); return PROJ.
     const d=new Date(),p=n=>String(n).padStart(2,'0');
     saveFile(`Pruefung_Kabel_${S.kRoom||'DC'}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx(AHEAD,arows(),[8,12,7,8,12,7,8,9,9,12,22,30,40,17,10,10,12],'Prüfung')); }; }
 
+/* ---------- ściąga szafy: sala + szafa → panele i połączenia ---------- */
+// widoki „Switch cabinet (Planning view)” od Schwarza (RZ5B, tył szafy; druk 03.12 i 04.12): [U, panel albo '', typ, opis]
+const SV_P=(u,from,to,t,txt)=>Array.from({length:to-from+1},(_,i)=>[u+i,'P'+String(from+i).padStart(2,'0'),t,txt||'']);
+const RACK_VIEW={
+ 'RZ5B A11':{d:'03.12',l:[[3,'P01','ODF','porty 1-6 → RZ3A D07 P01 1-6'],...SV_P(4,2,4,'ODF'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,12,'CU'),[21,'','','Arista der-diqa0101'],[24,'','','Cisco C9300L sder-nwazsw-q101'],[27,'','','Vertiv sder-nwprcs-q101'],[30,'','','Arista der-spqa0101'],[33,'','','Check Point sder-fwstackit-q001a'],[36,'','','sder-nwazds-q101'],[38,'','','Nokia 7250 IXR-e der-rcfqa0101-s01'],[40,'','','Juniper MX204 der-ppqa0101'],[42,'','','Nokia 7750 SR-1 der-rcfqa0101']]},
+ 'RZ5B A12':{d:'04.12',l:[...SV_P(3,1,1,'CU'),...SV_P(4,2,3,'LWL'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,12,'LWL'),[25,'','','Arista der-lfqa0101a / b (U25–26)'],[29,'','','Arista der-lfqa0102a / b (U29–30)'],[33,'','','Arista der-lfqa0103a / b (U33–34)']]},
+ 'RZ5B B12':{d:'04.12',l:[...SV_P(3,1,1,'CU'),...SV_P(4,2,3,'LWL'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,11,'LWL')]},
+ 'RZ5B E11':{d:'03.12',l:[...SV_P(2,1,4,'ODF'),...SV_P(8,5,9,'LWL'),...SV_P(15,10,13,'CU'),[21,'','','Arista der-diqa0301'],[24,'','','Cisco C9300L sder-nwazsw-q301'],[27,'','','Vertiv sder-nwprcs-q301'],[30,'','','Arista der-spqa0301'],[33,'','','Check Point sder-fwstackit-q001c'],[35,'','','Nokia 7250 IXR-s der-rcfqa0301-s02'],[37,'','','Nokia 7250 IXR-e der-rcfqa0301-s01'],[39,'','','Juniper MX204 der-ppqa0301'],[43,'','','Nokia 7750 SR-2s der-rcfqa0301 (U43–47)']]}
+};
+const SV_NAME={LWL:'światłowód',CU:'RJ45',ODF:'ODF 24×LC'};
+// RZ5B zawsze z wbudowanego projektu (starsza wczytana lista nie ma rzędów C–F); inne sale: wczytana lista, jeśli ma tę salę
+const sData=room=>room!=='RZ5B'&&PROJ.some(x=>x.r===room)?PROJ:PROJ_DC110;
+const sRooms=()=>[...new Set([...PROJ_DC110,...PROJ].map(x=>x.r))].sort();
+function sRacks(room){ const M=new Set(); for(const x of sData(room)) if(x.r===room){ M.add(x.v); M.add(x.n); }
+  return [...M].sort(); }
+// gniazda panelu zajęte przez porty: RJ45 po 6 portów, światłowód parami modułów
+function sSlots(o){ let m=np(o).match(/^(\d+)-(\d+)$/); if(m){ const out=[]; for(let k=Math.ceil(m[1]/6);k<=Math.ceil(m[2]/6);k++) out.push(k); return out; }
+  m=np(o).match(/^(\d)\+(\d)$/); return m?[Math.ceil(m[2]/2)]:[]; }
+function sPanels(room,R){ const M=new Map();
+  const add=(p,t,e)=>{ const k=p+'|'+t; if(!M.has(k)) M.set(k,{p,t,ends:[]}); M.get(k).ends.push(e); };
+  for(const x of sData(room)){ if(x.r!==room) continue;
+    if(x.v===R||x.va===R) add(x.vp,x.t,{o:x.vo,fr:x.n,fp:x.np,fo:x.no,x});
+    if(x.n===R||x.na===R) add(x.np,x.t,{o:x.no,fr:x.v,fp:x.vp,fo:x.vo,x}); }
+  return [...M.values()].sort((a,b)=>a.p.localeCompare(b.p)||a.t.localeCompare(b.t)); }
+function sRender(){
+  const room=S.sRoom, R=S.sRack, V=RACK_VIEW[room+' '+R], P=sPanels(room,R);
+  $('sRoom').innerHTML=sRooms().map(r=>`<option${r===room?' selected':''}>${esc(r)}</option>`).join('');
+  if(document.activeElement!==$('sRack')) $('sRack').value=R;
+  if(!R){ $('sBody').innerHTML=`<div class="card"><div class="chips" style="margin:0">${sRacks(room).map(r=>`<button data-go="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`; return; }
+  const vp=p=>V&&V.l.find(v=>v[1]===p);
+  const cnt=t=>P.filter(q=>q.t===t).length;
+  let h=`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b><br>Z kablami: ${cnt('LWL')} × światłowód, ${cnt('CU')} × RJ45${cnt('')?`, ${cnt('')} × inne`:''}</div>`;
+  if(room==='RZ5B'&&R==='E11') h+='<div class="swarn">⚠ Numery paneli się nie zgadzają. Widok Schwarza (03.12): ODF P01–P04, światłowód P05–P09, RJ45 P10–P13. Lista V09_3: światłowód P03 i P06–P09, RJ45 P09–P11. Sprawdź w szafie.</div>';
+  else if(room==='RZ5B'&&!V&&/11$/.test(R)&&P.some(q=>q.t==='LWL'&&q.p<='P04')) h+='<div class="swarn">⚠ W widokach A11 i E11 panele P01–P04 to ODF, a lista ma tu światłowód na P01–P04. Sprawdź w szafie.</div>';
+  if(V) h+=`<details class="lst card"><summary>🗄 Cała szafa po U wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>U${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
+  if(!P.length) h+=`<div class="card">Brak tej szafy w projekcie ${esc(room)}.</div>`;
+  for(const q of P){
+    const v=vp(q.p), same=v&&v[2]===q.t;
+    h+=`<div class="card sp ${q.t}"><h3>${esc(q.p)} <span class="badge">${SV_NAME[q.t]||'kabel'}</span>${same?`<span class="u">U${v[0]}</span>`:''}</h3>`;
+    if(v&&!same&&v[2]==='ODF') h+=`<div class="swarn bad">⛔ Tu wisi ODF (widok Schwarza, U${v[0]}). Kabel z listy NIE pasuje do tego panelu – sprawdź w szafie.</div>`;
+    else if(v&&!same) h+=`<div class="swarn">⚠ W widoku Schwarza ${esc(q.p)} to ${SV_NAME[v[2]]} (U${v[0]})</div>`;
+    const used=new Set(q.ends.flatMap(e=>sSlots(e.o)));
+    const rows=q.ends.map(e=>[sSlots(e.o)[0]||9,`<div class="sl"><b>${esc(e.o)}</b><button data-go="${esc(e.fr)}">→ ${esc(e.fr)} ${esc(e.fp)} ${esc(e.fo)}</button><span class="i">${e.x.l?e.x.l+' m':''}${e.x.sn?'<br>'+esc(e.x.sn):''}</span></div>`]);
+    const names=q.t==='CU'?['1-6','7-12','13-18','19-24']:(q.t==='LWL'?['1+2','3+4']:[]);
+    names.forEach((n,i)=>{ if(!used.has(i+1)) rows.push([i+1,`<div class="sl no"><b>${n}</b>brak połączenia w projekcie</div>`]); });
+    h+=rows.sort((a,b)=>a[0]-b[0]).map(r=>r[1]).join('')+'</div>';
+  }
+  $('sBody').innerHTML=h;
+}
+function sSet(v){ const k=rkSplit(v); if(k&&k.room&&sRooms().includes(k.room)) S.sRoom=k.room;
+  S.sRack=k?k.l+String(k.n).padStart(2,'0'):norm(v); save(); sRender(); }
+function sStep(d){ const L=sRacks(S.sRoom), i=L.indexOf(S.sRack);
+  const nx=i>=0?L[i+d]:(d>0?L.find(r=>r>S.sRack):L.slice().reverse().find(r=>r<S.sRack)); if(nx) sSet(nx); }
+const sOpen=()=>!$('vRack').classList.contains('hide');
+$('bRack').onclick=()=>{
+  if(sOpen()){ $('vRack').classList.add('hide'); $('bMode').classList.remove('hide'); $('bList').classList.remove('hide'); $('bRack').textContent='🗄 Szafa'; back(); return; }
+  S.sRoom=S.sRoom||'RZ5B'; S.sRack=S.sRack||'';
+  $('vScan').classList.add('hide'); $('vList').classList.add('hide'); $('vRack').classList.remove('hide'); stopCam();
+  $('bMode').classList.add('hide'); $('bList').classList.add('hide'); $('bRack').textContent='‹ Wróć'; $('title').textContent='Data Center · Szafa';
+  sRender(); window.scrollTo(0,0); };
+$('sRoom').onchange=e=>{ S.sRoom=e.target.value; S.sRack=''; save(); sRender(); };
+$('sRack').addEventListener('change',e=>sSet(e.target.value));
+$('sPrev').onclick=()=>sStep(-1); $('sNext').onclick=()=>sStep(1);
+$('sBody').onclick=e=>{ const b=e.target.closest('[data-go]'); if(!b) return; sSet(b.dataset.go); window.scrollTo(0,0); };
+
 /* ---------- aparat i dekodowanie ---------- */
 let stream=null, running=false, timer=null, detector=null, zx=null, torchOn=false, wantCam=true;
 const canvas=document.createElement('canvas'), cctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -1383,7 +1475,7 @@ $('bTorch').onclick=async e=>{ e.stopPropagation(); if(!stream){ log('Najpierw w
   if(!ok&&want&&window.AndroidBridge&&AndroidBridge.torch){ const r=AndroidBridge.torch(true); if(r==='ok'){ nativeTorch=true; S.torch=true; save(); torchUi(true); log('🔦 Latarka włączona (Android)'); return; } log('Latarka: '+r); }
   if(ok){ torchOn=want; S.torch=want; save(); torchUi(want); log(want?'🔦 Latarka włączona':'Latarka wyłączona'); }
   else if(want) log('Nie udało się włączyć latarki na tym telefonie – napisz model, poszukam innej drogi'); };
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ const w=wantCam; stopCam(); wantCam=w; } else if(wantCam && $('vList').classList.contains('hide')) startCam(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ const w=wantCam; stopCam(); wantCam=w; } else if(wantCam && $('vList').classList.contains('hide') && !sOpen()) startCam(); });
 
 render();
 initDecoders().then(startCam);
