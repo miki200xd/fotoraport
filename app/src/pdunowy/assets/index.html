@@ -89,6 +89,7 @@ tr.sel td{background:rgba(21,101,192,.08)}
 details.ocr{font-size:11px;color:var(--mut);margin-top:6px}
 .rkw{overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid var(--ln);border-radius:8px;color:#000;--he:34px}
 .rkd{width:1050px;padding:8px;font-family:Roboto,Arial,sans-serif}
+.rkd.hyp{border:3px dashed #e67e00;background:#fff7ea}.rkd.hyp .rhd b{color:#b35c00;background:#ffe0b3;padding:3px 6px;border-radius:4px}.hypb{background:#fff0d9;border:1px solid #e67e00;color:#7a3f00;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
 .rhd{font-size:12px;line-height:1.35;margin-bottom:8px}.rhd b{display:block;font-size:13px}.rhd span{display:inline-block;width:80px;font-weight:700}
 .rkb{position:relative;height:calc(47*var(--he));width:1020px}
 .rkx{position:absolute;left:24px;top:0;width:460px;height:100%;border:1px solid #333;box-sizing:border-box}
@@ -1331,6 +1332,8 @@ const RD={
  'RZ5B F11':{cm:[[1,2],[7,2],[13,2],[19,2],[22,2],[25,2],[28,2],[32,2]]},
  'RZ5B C11':{cm:[[7,2]],res:[[3,1,1]],unk:[[1,2],[13,35]]}
 };
+// numeracja paneli w liście V09_3 różni się od rysunku Schwarza: [panel z listy|typ] → panel na rysunku
+const RACK_ALIAS={'RZ5B E11':{'P03|LWL':'P05'}};
 const SV_NAME={LWL:'światłowód',CU:'RJ45',ODF:'ODF 24×LC'};
 // RZ5B zawsze z wbudowanego projektu (starsza wczytana lista nie ma rzędów C–F); inne sale: wczytana lista, jeśli ma tę salę
 const sData=room=>room!=='RZ5B'&&PROJ.some(x=>x.r===room)?PROJ:PROJ_DC110;
@@ -1341,15 +1344,24 @@ function sRacks(room){ const M=new Set(); for(const x of sData(room)) if(x.r===r
 function sSlots(o){ let m=np(o).match(/^(\d+)-(\d+)$/); if(m){ const out=[]; for(let k=Math.ceil(m[1]/6);k<=Math.ceil(m[2]/6);k++) out.push(k); return out; }
   m=np(o).match(/^(\d)\+(\d)$/); return m?[Math.ceil(m[2]/2)]:[]; }
 function sPanels(room,R){ const M=new Map();
-  const add=(p,t,e)=>{ const k=p+'|'+t; if(!M.has(k)) M.set(k,{p,t,ends:[]}); M.get(k).ends.push(e); };
+  const AL=RACK_ALIAS[room+' '+R]||{};
+  const add=(p,t,e)=>{ const a=AL[p+'|'+t]; if(a){ e.al=p; p=a; } const k=p+'|'+t; if(!M.has(k)) M.set(k,{p,t,ends:[]}); M.get(k).ends.push(e); };
   for(const x of sData(room)){ if(x.r!==room) continue;
     if(x.v===R||x.va===R) add(x.vp,x.t,{o:x.vo,fr:x.n,fp:x.np,fo:x.no,x});
     if(x.n===R||x.na===R) add(x.np,x.t,{o:x.no,fr:x.v,fp:x.vp,fo:x.vo,x}); }
   return [...M.values()].sort((a,b)=>a.p.localeCompare(b.p)||a.t.localeCompare(b.t)); }
 
+// HIPOTETYCZNY układ dla szaf bez rysunku Schwarza. Reguła z rysunków A11, A12, B12, F11, C11 (pasuje do wszystkich HE):
+// bloki po 6 HE = cable manager 2 HE + 4 panele; HE panelu Pn = 3+(n-1)+2*floor((n-1)/4) (P01→3, P04→6, P05→9, P08→12, P09→15, P12→18, P13→21)
+const hypHE=n=>3+(n-1)+2*Math.floor((n-1)/4);
+function hypoView(P){ const used=new Set(), l=[];
+  for(const q of P){ let he=hypHE(+q.p.slice(1)); while(used.has(he)) he++; used.add(he); l.push([he,q.p,q.t,'']); }
+  l.sort((a,b)=>a[0]-b[0]); const last=Math.max(...l.map(v=>Math.floor((v[0]-1)/6)));
+  const cm=[]; for(let b=0;b<=last+1;b++) cm.push([1+6*b,2]);
+  return {hyp:true,d:'hipotetyczny',l,D:{cm}}; }
 function sDraw(room,R,V,P){
-  if(!V) return '<div class="swarn bad">Brak rysunku – brak HE. Ta szafa nie ma w danych wysokości paneli (widoku Schwarza), więc nie ma z czego narysować.</div>';
-  const D=RD[room+' '+R]||{}, N=47, occ=new Set(), B=[], id=room+R;
+  if(!V) return '<div class="swarn bad">Brak kabli tej szafy w projekcie – nie ma czego narysować.</div>';
+  const D=V.D||RD[room+' '+R]||{}, N=47, occ=new Set(), B=[], id=room+R;
   const blk=(he,n,cls,inner,desc)=>{ for(let i=0;i<n;i++) occ.add(he+i); B.push(`<div class="rb ${cls}" style="top:calc(${he-1}*var(--he));height:calc(${n}*var(--he))">${inner}</div>`);
     if(desc) B.push(`<div class="rd" style="top:calc(${he-1}*var(--he) + 3px)">${desc}</div>`); };
   const cmI=h=>`<div class="cmt"><small>111A0453</small><span>cable manager</span><strong>Rosenberger-OSI</strong></div>`;
@@ -1368,7 +1380,7 @@ function sDraw(room,R,V,P){
       if(v[2]==='CU') g=`<div class="cug">${[1,2,3,4].map(k=>`<span><u>170A4010</u><div>${Array.from({length:6},()=>cell(used.has(k))).join('')}</div></span>`).join('')}</div>`;
       else g=`<div class="mods">${Array.from({length:12},(_,m)=>`<b>${[1,1,2,2].map(k=>cell(m===0&&used.has(k))).join('')}</b>`).join('')}</div>`;
       if(q) txt=q.ends.slice().sort((a,b)=>sSlots(a.o)[0]-sSlots(b.o)[0]).map(e=>`|${esc(e.o)} zu ${esc(e.x.r+e.fr)}-${esc(e.fp)} ${esc(e.fo)}`).join(' ')+'<br>';
-      blk(he,1,'pn'+(blue?' bl':''),lab(v[1])+g,txt+'171P0001');
+      blk(he,1,'pn'+(blue?' bl':''),lab(v[1])+g,(q?txt:'brak kabli w liście<br>')+'171P0001');
     } else { const n=(D.hd||{})[he]||1, m=v[3].replace(/\s*\(U\d+[–-]\d+\)/,'').match(/^(.*?)\s+((?:s?der)-\S.*)$/), model=m?m[1]:v[3], host=m?m[2]:'';
       const ab=host.match(/^(.*\d)a \/ b$/);
       if(ab&&n===2){ blk(he,1,'dev bl',`<div class="pl"><b>${esc(model)}</b></div>`,esc(ab[1]+'a')); blk(he+1,1,'dev bl',`<div class="pl"><b>${esc(model)}</b></div>`,esc(ab[1]+'b')); }
@@ -1379,30 +1391,30 @@ function sDraw(room,R,V,P){
   const miss=P.filter(q=>!seen.has(q.p+'|'+q.t));
   const z=S.sZ||Math.min(1,(window.innerWidth-24)/560);
   return `<div class="card"><div class="row" style="gap:6px"><button class="b g" data-z="-1" style="flex:1">− mniejsze</button><button class="b g" data-z="1" style="flex:1">+ większe</button></div><div class="foot" style="margin:4px 0 0">Przewijaj w pionie i na boki, możesz też powiększać palcami.</div></div>
-  <div class="rkw"><div class="rkd" style="zoom:${z}"><div class="rhd"><b>Rear view</b>${hdr.map(h=>`<div><span>${h[0]}</span>${esc(h[1])}</div>`).join('')}</div>
+  <div class="rkw"><div class="rkd${V.hyp?' hyp':''}" style="zoom:${z}"><div class="rhd"><b>${V.hyp?'Rear view – HIPOTETYCZNY (bez rysunku Schwarza)':'Rear view'}</b>${hdr.map(h=>`<div><span>${h[0]}</span>${esc(h[1])}</div>`).join('')}</div>
   <div class="rkb">${nums}<div class="rkx">${B.join('')}</div></div></div></div>
   ${miss.length?`<div class="swarn">Panele z kablami, których nie ma na rysunku Schwarza (HE nieznane): ${miss.map(q=>esc(q.p)+' '+(SV_NAME[q.t]||'')).join(', ')}.</div>`:''}
-  <div class="foot">Rysunek wg widoku Schwarza (${V.d}); kolory: szary = panel/kabel manager, niebieski = zajęte lub zarezerwowane, jasnoniebieski = rezerwacja, biała siatka = wolne HE. Połączenia z listy w aplikacji.</div>`;
+  ${V.hyp?'<div class="hypb"><b>⚠ Rysunek hipotetyczny.</b> Nie ma widoku Schwarza dla tej szafy. Układ policzony z reguły z ich rysunków (47 HE, cable manager 2 HE + 4 panele w bloku 6 HE, HE panelu z jego numeru); HE są przybliżone, sprawdź w szafie. Połączenia są z listy w aplikacji.</div>':`<div class="foot">Rysunek wg widoku Schwarza (${V.d}); kolory: szary = panel/kabel manager, niebieski = zajęte lub zarezerwowane, jasnoniebieski = rezerwacja, biała siatka = wolne HE. Połączenia z listy w aplikacji.</div>`}`;
 }
 function sRender(){
-  const room=S.sRoom, R=S.sRack, V=RACK_VIEW[room+' '+R], P=sPanels(room,R);
+  const room=S.sRoom, R=S.sRack, P=sPanels(room,R), V=RACK_VIEW[room+' '+R]||(P.length?hypoView(P):null);
   $('sRoom').innerHTML=sRooms().map(r=>`<option${r===room?' selected':''}>${esc(r)}</option>`).join('');
   if(document.activeElement!==$('sRack')) $('sRack').value=R;
   if(!R){ $('sBody').innerHTML=`<div class="card"><div class="chips" style="margin:0">${sRacks(room).map(r=>`<button data-go="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`; return; }
   const vp=(p,t)=>V&&(V.l.find(v=>v[1]===p&&v[2]===t)||V.l.find(v=>v[1]===p));
   const heOf=q=>{ const v=vp(q.p,q.t); return v&&v[2]===q.t?v[0]:null; };
-  if(V) P.sort((a,b)=>(heOf(b)??-1)-(heOf(a)??-1)||a.p.localeCompare(b.p)||a.t.localeCompare(b.t));
+  if(V&&!V.hyp) P.sort((a,b)=>(heOf(b)??-1)-(heOf(a)??-1)||a.p.localeCompare(b.p)||a.t.localeCompare(b.t));
   const cnt=t=>P.filter(q=>q.t===t).length;
   const dbtn=`<button class="b ${S.sDraw?'':'g'}" data-draw="1" style="width:100%;margin-bottom:8px">${S.sDraw?'‹ Wróć do listy paneli':'🖼 Widok jak Schwarz (rysunek szafy)'}</button>`;
   if(S.sDraw){ $('sBody').innerHTML=`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b></div>`+dbtn+sDraw(room,R,V,P); return; }
   let h=dbtn+`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b><br>Z kablami: ${cnt('LWL')} × światłowód, ${cnt('CU')} × RJ45${cnt('')?`, ${cnt('')} × inne`:''}</div>`;
-  if(room==='RZ5B'&&R==='E11') h+='<div class="swarn">⚠ Numery paneli się nie zgadzają. Widok Schwarza (03.12): ODF P01–P04, światłowód P05–P09, RJ45 P10–P13. Lista V09_3: światłowód P03 i P06–P09, RJ45 P09–P11. Sprawdź w szafie.</div>';
-  else if(room==='RZ5B'&&!V&&/11$/.test(R)&&P.some(q=>q.t==='LWL'&&q.p<='P04')) h+='<div class="swarn">⚠ W widokach A11 i E11 panele P01–P04 to ODF, a lista ma tu światłowód na P01–P04. Sprawdź w szafie.</div>';
-  if(V) h+=`<details class="lst card"><summary>🗄 Cała szafa po HE wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>HE ${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
+  if(room==='RZ5B'&&R==='E11') h+='<div class="swarn">⚠ Numery paneli się nie zgadzają. Widok Schwarza (03.12): ODF P01–P04, światłowód P05–P09, RJ45 P10–P13. Lista V09_3: światłowód P03 (na rysunku jako P05, bo łączy się tak samo z B11 P08) i P06–P09, RJ45 P09–P11. Sprawdź w szafie.</div>';
+  else if(room==='RZ5B'&&(!V||V.hyp)&&/11$/.test(R)&&P.some(q=>q.t==='LWL'&&q.p<='P04')) h+='<div class="swarn">⚠ W widokach A11 i E11 panele P01–P04 to ODF, a lista ma tu światłowód na P01–P04. Sprawdź w szafie.</div>';
+  if(V&&!V.hyp) h+=`<details class="lst card"><summary>🗄 Cała szafa po HE wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>HE ${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
   if(!P.length) h+=`<div class="card">Brak tej szafy w projekcie ${esc(room)}.</div>`;
   for(const q of P){
     const v=vp(q.p,q.t), same=v&&v[2]===q.t;
-    h+=`<div class="card sp ${q.t}"><h3>${esc(q.p)} <span class="badge">${SV_NAME[q.t]||'kabel'}</span><span class="u">${same?'HE '+v[0]:'HE ?'}</span></h3>`;
+    h+=`<div class="card sp ${q.t}"><h3>${esc(q.p)} <span class="badge">${SV_NAME[q.t]||'kabel'}</span><span class="u">${same?(V.hyp?'HE ~'+v[0]:'HE '+v[0]):'HE ?'}</span></h3>`;
     if(v&&!same&&v[2]==='ODF') h+=`<div class="swarn bad">⛔ Tu wisi ODF (widok Schwarza, HE ${v[0]}). Kabel z listy NIE pasuje do tego panelu – sprawdź w szafie.</div>`;
     else if(v&&!same) h+=`<div class="swarn">⚠ W widoku Schwarza ${esc(q.p)} to ${SV_NAME[v[2]]} (HE ${v[0]})</div>`;
     const used=new Set(q.ends.flatMap(e=>sSlots(e.o)));
