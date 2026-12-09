@@ -97,7 +97,7 @@ details.ocr{font-size:11px;color:var(--mut);margin-top:6px}
 .rb{position:absolute;left:0;right:0;box-sizing:border-box;border:1px solid #333;display:flex;overflow:hidden;background:#bdbdbd}
 .rb.bl{background:#8fa3cc}.rb.res.st{background:#7b8fd8;border-style:solid}.rb.res{background:#b9c6e8;border-color:#7d8bb0;border-style:dashed}.rb.free{background:#fff;border:1px dashed #ccc;border-width:1px 0}
 .rb.unk{background:repeating-linear-gradient(45deg,#eee,#eee 6px,#e0e0e0 6px,#e0e0e0 12px);border-color:#aaa;align-items:center;justify-content:center;font-size:11px;color:#666}
-.rb.cm{position:absolute}.cmt{position:relative;width:100%;padding:2px 4px;font-size:9px}.cmt small{display:block;color:#333}.cmt span{position:absolute;right:4px;top:2px;font-size:11px}.cmt strong{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:12px}
+.rb.cm{position:absolute}.rb.cm:not(.bl){background:#2a2a2a!important;background-image:repeating-linear-gradient(90deg,transparent 0 22px,#111 22px 26px)!important;color:#ddd}.rb.cm:not(.bl) small{color:#aaa!important}.rb.cm:not(.bl) .cmt strong{color:#e0302a}.cmt{position:relative;width:100%;padding:2px 4px;font-size:9px}.cmt small{display:block;color:#333}.cmt span{position:absolute;right:4px;top:2px;font-size:11px}.cmt strong{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:12px}
 .pl{width:104px;flex:none;padding:1px 3px;line-height:1.05}.pl b{display:block;font-size:11px}.pl small{display:block;font-size:8px;color:#222}
 .rb.dev .pl{width:auto;font-size:12px}.rb.dev .pl b{font-size:13px;color:#14224a}
 .mods{display:flex;gap:1px;align-items:center;margin-left:2px}.mods b{display:grid;grid-template-columns:1fr 1fr;width:23px;height:24px;background:#222;padding:1px;gap:1px;box-sizing:border-box}
@@ -1418,6 +1418,8 @@ function pmModel(room,R,p,t){
     const same=L.length===4&&L.every((s,i)=>s.a0===1+6*i&&s.a1===6+6*i&&s.e.fr===L[0].e.fr&&s.e.fp===L[0].e.fp&&s.e.x.r===L[0].e.x.r&&s.f0&&(i===0||s.f0===L[i-1].f1+1));
     if(same){ const e=L[0].e; M.items.push({s:1,n:4,txt:`zu ${e.x.r} ${e.fr} ${e.fp} ${L[0].f0}-${L[3].f1}`,list:L.map(s=>info(s.e))}); }
     else for(const s of L){ const e=s.e; M.items.push({s:Math.ceil(s.a0/6),n:Math.max(1,Math.ceil((s.a1-s.a0+1)/6)),txt:`zu ${e.x.r} ${e.fr} ${e.fp} ${e.fo}`,list:[info(e)]}); }
+    M.cuMods=[null,null,null,null,null]; for(const s of L){ const e=s.e, k=Math.ceil(s.a0/6), kn=Math.max(1,Math.ceil((s.a1-s.a0+1)/6)); for(let q=0;q<kn;q++){ const kk=k+q; if(kk<1||kk>4) continue; let ports=e.fo; if(s.f0){ const g0=s.f0+q*6, g1=Math.min(s.f1,g0+5); ports=g0+'-'+g1; } M.cuMods[kk]={txt:`zu ${e.x.r} ${e.fr} ${e.fp} ${ports}`}; } }
+    M.cuN=Math.max(1,...M.cuMods.map((m,i)=>m?i:0));
     M.tape=['Opisówka pod portami: 14 pt bold; taśma 12 mm w czarnej ramce (brother_panel.ps1 -FullFrame) albo biała 9 mm bez ramki z kreską cięcia (-SideLines).','Boczne '+p+' ×2 (lewe i prawe ucho): taśma 12 mm, 22 pt, ramka.'];
   } else M.tape=['ODF: opisówek modułów nie generujemy z danych; boczne '+p+' ×2 (12 mm, 22 pt, ramka).'];
   return M; }
@@ -1427,25 +1429,29 @@ function pmSvg(M){
   const t=M.t, bg=t==='CU'?'#8d9399':(t==='ODF'?'#5b6470':'#14161a');
   s+=`<rect x="0" y="8" width="${W}" height="112" fill="#0d0d0d"/><rect x="52" y="8" width="${W-104}" height="112" fill="${bg}"/>`+ear(0,1)+ear(W-52,0);
   const st=(x,w,txt,miss,y)=>{ const fs=Math.min(14,Math.max(9,(w-10)/(txt.length*.56))); return `<rect x="${x}" y="${y}" width="${w}" height="26" fill="${miss?'#fde0e0':'#fff'}" stroke="${miss?'#b33':'#555'}" stroke-dasharray="${miss?'4 3':'0'}"/><text x="${x+w/2}" y="${y+18}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="Arial" font-weight="700" fill="${miss?'#a22':'#000'}">${esc(txt)}</text>`; };
-  const x0=62, cw=(W-124)/4;
-  if(t==='LWL'){ for(let k=1;k<=4;k++){ const x=x0+(4-k)*cw, m=M.mods[k];
-      for(let j=0;j<3;j++) s+=`<rect x="${x+14+j*58}" y="18" width="50" height="64" fill="#1f4fa8"/>`+[0,1,2,3].map(i=>`<rect x="${x+20+j*58+(i%2)*21}" y="${24+Math.floor(i/2)*28}" width="16" height="22" fill="#f2ecd8"/>`).join('');
-      s+=`<rect x="${x+cw-30}" y="30" width="22" height="26" fill="#fff" stroke="#000"/><text x="${x+cw-19}" y="50" text-anchor="middle" font-size="18" font-weight="700" font-family="Arial">${k}</text>`;
-      s+=st(x+4,cw-8,m?m.txt:`${k} - brak w liście`,!m,90); } }
-  else if(t==='CU'){ for(let g=0;g<4;g++) for(let i=0;i<6;i++){ const n=g*6+i+1, x=x0+g*cw+10+i*34;
-      s+=`<text x="${x+13}" y="26" text-anchor="middle" font-size="12" font-family="Arial" fill="#111">${n}</text><rect x="${x}" y="32" width="26" height="30" rx="2" fill="#2b2b2b"/><rect x="${x+6}" y="38" width="14" height="14" fill="#555"/>`; }
-    const used=new Set(); for(const it of M.items){ for(let q=0;q<it.n;q++) used.add(it.s+q); const x=x0+(it.s-1)*cw+4, w=it.n*cw-8; s+=st(x,Math.min(w,it.n>1?300:w),it.txt,0,90); }
-    for(let g=1;g<=4;g++) if(!used.has(g)) s+=st(x0+(g-1)*cw+4,cw-8,'brak w liście',1,90); }
+  const x0=62, cw=(W-124)/4, rear=!!M.rear, mx=k=>x0+(rear?4-k:k-1)*cw, sy=rear?90:8;
+  if(t==='LWL'){ for(let k=1;k<=4;k++){ const x=mx(k), m=M.mods[k];
+      for(let j=0;j<3;j++) s+=`<rect x="${x+14+j*58}" y="${rear?18:40}" width="50" height="64" fill="#1f4fa8"/>`+[0,1,2,3].map(i=>`<rect x="${x+20+j*58+(i%2)*21}" y="${(rear?24:46)+Math.floor(i/2)*28}" width="16" height="22" fill="#f2ecd8"/>`).join('');
+      const nx=rear?x+cw-30:x+4; s+=`<rect x="${nx}" y="${rear?30:56}" width="22" height="26" fill="#fff" stroke="#000"/><text x="${nx+11}" y="${rear?50:76}" text-anchor="middle" font-size="18" font-weight="700" font-family="Arial">${k}</text>`;
+      s+=st(x+4,cw-8,m?m.txt:`${k} - brak w liście`,!m,sy); } }
+  else if(t==='CU'){ for(let k=1;k<=4;k++){ const x=mx(k), has=k<=M.cuN, m=M.cuMods[k];
+      if(!has){ s+=`<rect x="${x+4}" y="22" width="${cw-8}" height="62" fill="#222" stroke="#000"/><circle cx="${x+12}" cy="53" r="4" fill="#555"/><circle cx="${x+cw-12}" cy="53" r="4" fill="#555"/>`; continue; }
+      s+=`<rect x="${x+4}" y="14" width="${cw-8}" height="70" fill="#d8d8d8" stroke="#555"/>`;
+      for(let i=0;i<6;i++){ const n=i+1, px=x+(rear?cw-34-26-i*30:34+i*30);
+        s+=`<text x="${px+13}" y="30" text-anchor="middle" font-size="11" font-family="Arial" fill="#111">${String(n).padStart(2,'0')}</text><rect x="${px}" y="34" width="26" height="30" rx="2" fill="#2b2b2b"/><rect x="${px+6}" y="40" width="14" height="14" fill="#777"/>`; }
+      const nx=rear?x+cw-30:x+8; s+=`<rect x="${nx}" y="40" width="20" height="24" fill="#fff" stroke="#000"/><text x="${nx+10}" y="58" text-anchor="middle" font-size="16" font-weight="700" font-family="Arial">${k}</text>`;
+      s+=st(x+4,cw-8,m?m.txt:'brak w liście',!m,90); } }
   else { for(let i=0;i<24;i++) s+=`<rect x="${70+i*37}" y="40" width="26" height="40" fill="#e9e9e9" stroke="#333"/>`; }
   return s+'</svg>'; }
+let pmRear=false, pmLast=null;
 function pmOpen(room,R,p,t){
-  const M=pmModel(room,R,p,t), rows=[];
+  pmLast=[room,R,p,t]; const M=pmModel(room,R,p,t), rows=[]; M.rear=pmRear;
   if(t==='LWL') for(let k=1;k<=4;k++){ const m=M.mods[k]; rows.push(`<div class="sl${m?'':' no'}"><b>${k}</b><span>${m?esc(m.txt)+'<br><small>'+esc(m.route)+(m.len?' · '+esc(m.len):'')+(m.sn?' · SN '+esc(m.sn):'')+'</small>':'brak w liście'}</span></div>`); }
-  else if(t==='CU'){ for(const it of M.items) rows.push(`<div class="sl"><b>${it.n>1?'1-24':'gr. '+it.s}</b><span>${esc(it.txt)}<br>${it.list.map(i=>'<small>'+esc(i.route)+(i.len?' · '+esc(i.len):'')+(i.sn?' · SN '+esc(i.sn):'')+'</small>').join('')}</span></div>`);
+  else if(t==='CU'){ rows.push(`<div class="sl"><b>moduły</b><span>${M.cuN} × 6 RJ45, reszta zaślepki<br>${[1,2,3,4].filter(k=>M.cuMods[k]).map(k=>'<small>moduł '+k+': '+esc(M.cuMods[k].txt)+'</small>').join('')}</span></div>`); for(const it of M.items) rows.push(`<div class="sl"><b>${it.n>1?'1-24':'gr. '+it.s}</b><span>${esc(it.txt)}<br>${it.list.map(i=>'<small>'+esc(i.route)+(i.len?' · '+esc(i.len):'')+(i.sn?' · SN '+esc(i.sn):'')+'</small>').join('')}</span></div>`);
     const used=new Set(M.items.flatMap(it=>Array.from({length:it.n},(_,q)=>it.s+q))); for(let g=1;g<=4;g++) if(!used.has(g)) rows.push(`<div class="sl no"><b>gr. ${g}</b><span>brak w liście</span></div>`); }
   rows.push(`<div class="sl"><b>boczne</b><span>${esc(M.side)} ×2 (lewe i prawe ucho)</span></div>`);
   $('pmT').textContent=`Opisówki panelu ${room} ${R} ${p} · ${SV_NAME[t]||t}${M.miss?' (brak kabli w liście)':''}`;
-  $('pmB').innerHTML=`<div class="pmw">${pmSvg(M)}</div><div class="foot" style="margin:4px 0">Przewijaj na boki, możesz powiększać palcami.</div>${rows.join('')}<div class="swarn" style="margin-top:8px">🖨 ${M.tape.map(esc).join('<br>🖨 ')}</div>`;
+  $('pmB').innerHTML=`<div class="row" style="gap:6px;margin-bottom:6px"><button class="b${pmRear?' g':''}" data-pmv="0" style="flex:1">widok od przodu</button><button class="b${pmRear?'':' g'}" data-pmv="1" style="flex:1">widok od tyłu</button></div><div class="foot" style="margin:0 0 4px">${pmRear?'Tył (rear view jak Schwarz): moduł 1 z prawej, naklejki pod modułami.':'Przód jak w szafie: moduł 1 z lewej, naklejki nad modułami (LWL) / pod portami (RJ45).'}</div><div class="pmw">${pmSvg(M)}</div><div class="foot" style="margin:4px 0">Przewijaj na boki, możesz powiększać palcami.</div>${rows.join('')}<div class="swarn" style="margin-top:8px">🖨 ${M.tape.map(esc).join('<br>🖨 ')}</div>`;
   $('pm').classList.add('on'); }
 function sRender(){
   const room=S.sRoom, R=S.sRack, P=sPanels(room,R), V=RACK_VIEW[room+' '+R]||(P.length?hypoView(P):null);
@@ -1490,6 +1496,7 @@ $('bRack').onclick=()=>{
 $('sRoom').onchange=e=>{ S.sRoom=e.target.value; S.sRack=''; save(); sRender(); };
 $('sRack').addEventListener('change',e=>sSet(e.target.value));
 $('sPrev').onclick=()=>sStep(-1); $('sNext').onclick=()=>sStep(1);
+$('pmB').onclick=e=>{ const v=e.target.closest('[data-pmv]'); if(v&&pmLast){ pmRear=v.dataset.pmv==='1'; pmOpen(...pmLast); } };
 $('pmX').onclick=()=>$('pm').classList.remove('on'); $('pm').onclick=e=>{ if(e.target.id==='pm') $('pm').classList.remove('on'); };
 $('sBody').onclick=e=>{
   const d=e.target.closest('[data-draw]'); if(d){ S.sDraw=!S.sDraw; save(); sRender(); window.scrollTo(0,0); return; }
