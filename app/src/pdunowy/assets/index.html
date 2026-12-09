@@ -1300,7 +1300,8 @@ const RACK_VIEW={
  'RZ5B A11':{d:'03.12',l:[[3,'P01','ODF','porty 1-6 → RZ3A D07 P01 1-6'],...SV_P(4,2,4,'ODF'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,12,'CU'),[21,'','','Arista der-diqa0101'],[24,'','','Cisco C9300L sder-nwazsw-q101'],[27,'','','Vertiv sder-nwprcs-q101'],[30,'','','Arista der-spqa0101'],[33,'','','Check Point sder-fwstackit-q001a'],[36,'','','sder-nwazds-q101'],[38,'','','Nokia 7250 IXR-e der-rcfqa0101-s01'],[40,'','','Juniper MX204 der-ppqa0101'],[42,'','','Nokia 7750 SR-1 der-rcfqa0101']]},
  'RZ5B A12':{d:'04.12',l:[...SV_P(3,1,1,'CU'),...SV_P(4,2,3,'LWL'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,12,'LWL'),[25,'','','Arista der-lfqa0101a / b (U25–26)'],[29,'','','Arista der-lfqa0102a / b (U29–30)'],[33,'','','Arista der-lfqa0103a / b (U33–34)']]},
  'RZ5B B12':{d:'04.12',l:[...SV_P(3,1,1,'CU'),...SV_P(4,2,3,'LWL'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,11,'LWL')]},
- 'RZ5B E11':{d:'03.12',l:[...SV_P(2,1,4,'ODF'),...SV_P(8,5,9,'LWL'),...SV_P(15,10,13,'CU'),[21,'','','Arista der-diqa0301'],[24,'','','Cisco C9300L sder-nwazsw-q301'],[27,'','','Vertiv sder-nwprcs-q301'],[30,'','','Arista der-spqa0301'],[33,'','','Check Point sder-fwstackit-q001c'],[35,'','','Nokia 7250 IXR-s der-rcfqa0301-s02'],[37,'','','Nokia 7250 IXR-e der-rcfqa0301-s01'],[39,'','','Juniper MX204 der-ppqa0301'],[43,'','','Nokia 7750 SR-2s der-rcfqa0301 (U43–47)']]}
+ 'RZ5B E11':{d:'03.12',l:[...SV_P(2,1,4,'ODF'),...SV_P(8,5,9,'LWL'),...SV_P(15,10,13,'CU'),[21,'','','Arista der-diqa0301'],[24,'','','Cisco C9300L sder-nwazsw-q301'],[27,'','','Vertiv sder-nwprcs-q301'],[30,'','','Arista der-spqa0301'],[33,'','','Check Point sder-fwstackit-q001c'],[35,'','','Nokia 7250 IXR-s der-rcfqa0301-s02'],[37,'','','Nokia 7250 IXR-e der-rcfqa0301-s01'],[39,'','','Juniper MX204 der-ppqa0301'],[43,'','','Nokia 7750 SR-2s der-rcfqa0301 (U43–47)']]},
+ 'RZ5B F11':{d:'08.12',l:[[3,'P01','ODF','wolny'],...SV_P(4,2,4,'LWL'),...SV_P(9,5,8,'LWL'),...SV_P(15,9,12,'CU')]}
 };
 const SV_NAME={LWL:'światłowód',CU:'RJ45',ODF:'ODF 24×LC'};
 // RZ5B zawsze z wbudowanego projektu (starsza wczytana lista nie ma rzędów C–F); inne sale: wczytana lista, jeśli ma tę salę
@@ -1322,18 +1323,20 @@ function sRender(){
   $('sRoom').innerHTML=sRooms().map(r=>`<option${r===room?' selected':''}>${esc(r)}</option>`).join('');
   if(document.activeElement!==$('sRack')) $('sRack').value=R;
   if(!R){ $('sBody').innerHTML=`<div class="card"><div class="chips" style="margin:0">${sRacks(room).map(r=>`<button data-go="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`; return; }
-  const vp=p=>V&&V.l.find(v=>v[1]===p);
+  const vp=(p,t)=>V&&(V.l.find(v=>v[1]===p&&v[2]===t)||V.l.find(v=>v[1]===p));
+  const heOf=q=>{ const v=vp(q.p,q.t); return v&&v[2]===q.t?v[0]:null; };
+  if(V) P.sort((a,b)=>(heOf(b)??-1)-(heOf(a)??-1)||a.p.localeCompare(b.p)||a.t.localeCompare(b.t));
   const cnt=t=>P.filter(q=>q.t===t).length;
   let h=`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b><br>Z kablami: ${cnt('LWL')} × światłowód, ${cnt('CU')} × RJ45${cnt('')?`, ${cnt('')} × inne`:''}</div>`;
   if(room==='RZ5B'&&R==='E11') h+='<div class="swarn">⚠ Numery paneli się nie zgadzają. Widok Schwarza (03.12): ODF P01–P04, światłowód P05–P09, RJ45 P10–P13. Lista V09_3: światłowód P03 i P06–P09, RJ45 P09–P11. Sprawdź w szafie.</div>';
   else if(room==='RZ5B'&&!V&&/11$/.test(R)&&P.some(q=>q.t==='LWL'&&q.p<='P04')) h+='<div class="swarn">⚠ W widokach A11 i E11 panele P01–P04 to ODF, a lista ma tu światłowód na P01–P04. Sprawdź w szafie.</div>';
-  if(V) h+=`<details class="lst card"><summary>🗄 Cała szafa po U wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>U${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
+  if(V) h+=`<details class="lst card"><summary>🗄 Cała szafa po HE wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>HE ${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
   if(!P.length) h+=`<div class="card">Brak tej szafy w projekcie ${esc(room)}.</div>`;
   for(const q of P){
-    const v=vp(q.p), same=v&&v[2]===q.t;
-    h+=`<div class="card sp ${q.t}"><h3>${esc(q.p)} <span class="badge">${SV_NAME[q.t]||'kabel'}</span>${same?`<span class="u">U${v[0]}</span>`:''}</h3>`;
-    if(v&&!same&&v[2]==='ODF') h+=`<div class="swarn bad">⛔ Tu wisi ODF (widok Schwarza, U${v[0]}). Kabel z listy NIE pasuje do tego panelu – sprawdź w szafie.</div>`;
-    else if(v&&!same) h+=`<div class="swarn">⚠ W widoku Schwarza ${esc(q.p)} to ${SV_NAME[v[2]]} (U${v[0]})</div>`;
+    const v=vp(q.p,q.t), same=v&&v[2]===q.t;
+    h+=`<div class="card sp ${q.t}"><h3>${esc(q.p)} <span class="badge">${SV_NAME[q.t]||'kabel'}</span><span class="u">${same?'HE '+v[0]:'HE ?'}</span></h3>`;
+    if(v&&!same&&v[2]==='ODF') h+=`<div class="swarn bad">⛔ Tu wisi ODF (widok Schwarza, HE ${v[0]}). Kabel z listy NIE pasuje do tego panelu – sprawdź w szafie.</div>`;
+    else if(v&&!same) h+=`<div class="swarn">⚠ W widoku Schwarza ${esc(q.p)} to ${SV_NAME[v[2]]} (HE ${v[0]})</div>`;
     const used=new Set(q.ends.flatMap(e=>sSlots(e.o)));
     const rows=q.ends.map(e=>[sSlots(e.o)[0]||9,`<div class="sl"><b>${esc(e.o)}</b><button data-go="${esc(e.fr)}">→ ${esc(e.fr)} ${esc(e.fp)} ${esc(e.fo)}</button><span class="i">${e.x.l?e.x.l+' m':''}${e.x.sn?'<br>'+esc(e.x.sn):''}</span></div>`]);
     const names=q.t==='CU'?['1-6','7-12','13-18','19-24']:(q.t==='LWL'?['1+2','3+4']:[]);
