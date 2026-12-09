@@ -109,7 +109,7 @@ details.ocr{font-size:11px;color:var(--mut);margin-top:6px}
 .rb.cm,.rb.cm.bl,.rb.cm:not(.bl){background:#eceff3!important;background-image:none!important;border:1px dashed #8a93a3;color:#5b6470}.cmt{display:flex;align-items:center;justify-content:center;height:100%;padding:0}.cmt span{position:static;font-size:11px;font-style:italic;color:#5b6470}
 .rn.x{background:#f3b4b4;border-color:#b33;color:#800}.rn.h{font-size:10px;padding:1px 0;text-align:center}
 .hban{position:sticky;top:0;z-index:8;background:#e67e00;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:7px 8px;border-radius:8px;margin:6px 0;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.sl.ok{background:#eef0f3;color:#5b6470}.gnote{background:#eceff3;color:#5b6470;border-radius:8px;padding:6px 9px;font-size:12px;margin:4px 0 8px}
+.sl.ok{background:#eef0f3;color:#5b6470}.ynote{background:#fff3b0;border:1px solid #d4a800;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 8px}.gnote{background:#eceff3;color:#5b6470;border-radius:8px;padding:6px 9px;font-size:12px;margin:4px 0 8px}
 details.lst>summary{font-weight:700;padding:8px 0;cursor:pointer}
 .stk{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0;margin-top:8px;border-top:1px solid var(--ln)}
 details.ocr pre{white-space:pre-wrap;max-height:160px;overflow:auto}
@@ -1376,6 +1376,19 @@ function hypoView(P){ const used=new Set(), l=[];
   l.sort((a,b)=>a[0]-b[0]); const last=Math.max(...l.map(v=>Math.floor((v[0]-1)/6)));
   const cm=[]; for(let b=0;b<=last+1;b++) cm.push([1+6*b,2]);
   return {hyp:true,d:'hipotetyczny',l,D:{cm}}; }
+// 4.8: wzorzec szafy LEAF (L w Rack-Zubehör V09_3 = RZ5B x12; RZ2B/RZ3B x08). Potwierdzony rysunkami Schwarza A12 i B12 (HE 1-18):
+// organizer 2 HE (HE1), P01 RJ45 HE3, P02 HE4, P03 HE5, HE6 wolne (P04), organizer HE7, P05-P08 HE9-12, organizer HE13, P09-P11 HE15-17, P12 HE18 (tylko A12), organizer HE19 (A12)
+const LEAF_CORE=[['P01','CU',3],['P02','LWL',4],['P03','LWL',5],['P05','LWL',9],['P06','LWL',10],['P07','LWL',11],['P08','LWL',12],['P09','LWL',15],['P10','LWL',16],['P11','LWL',17]];
+const isLeaf=(room,R)=>(room==='RZ5B'&&/^[A-F]12$/.test(R))||((room==='RZ2B'||room==='RZ3B')&&/^[C-F]08$/.test(R));
+function leafView(room,R,P){
+  const ok=new Set(LEAF_CORE.map(c=>c[0]+'|'+c[1]).concat(['P12|LWL'])), dev=[];
+  for(const q of P){ if(!ok.has(q.p+'|'+q.t)) dev.push(q.p==='P04'?'P04 jest zajęty ('+(SV_NAME[q.t]||'kabel')+'), a w typowym LEAF HE 6 (P04) jest wolne':q.p+' ('+(SV_NAME[q.t]||'kabel')+') nie występuje w typowym LEAF (P01 RJ45, P02–P03, P05–P11/P12 światłowód)');
+    else if(q.p==='P03'&&q.ends.length<2) dev.push('P03 ma tylko jedną parę modułów (w typowym LEAF dwie)'); }
+  if(dev.length){ const V=hypoView(P); V.dev=true; V.ynote='<div class="ynote">⚠ <b>Inny układ niż typowy LEAF.</b><br>'+dev.map(esc).join('<br>')+'<br><small>Rysunek osobno, HE przybliżone wg numeracji paneli.</small></div>'; return V; }
+  const has12=P.some(q=>q.p==='P12'), l=LEAF_CORE.map(c=>[c[2],c[0],c[1],'']); if(has12) l.push([18,'P12','LWL','']);
+  const cm=[[1,2],[7,2],[13,2]]; if(has12) cm.push([19,2]);
+  const none=l.filter(v=>!P.some(q=>q.p===v[1]&&q.t===v[2])).map(v=>v[1]);
+  return {leaf:true,d:'wzorzec LEAF: rysunki A12 i B12',l,D:{cm},ynote:'<div class="gnote">ℹ Układ zgodny z typowym LEAF (wzorzec potwierdzony rysunkami Schwarza RZ5B A12 i B12).'+(none.length?' Panele bez kabli w liście (rysowane wg wzorca): '+none.join(', ')+'.':'')+'</div>'}; }
 function sDraw(room,R,V,P){
   if(!V) return '<div class="swarn bad">Brak kabli tej szafy w projekcie – nie ma czego narysować.</div>';
   const D=V.D||RD[room+' '+R]||{}, N=47, occ=new Set(), B=[], id=room+R;
@@ -1411,7 +1424,7 @@ function sDraw(room,R,V,P){
   const miss=P.filter(q=>!seen.has(q.p+'|'+q.t));
   const z=S.sZ||Math.min(1,(window.innerWidth-24)/560);
   return `<div class="card"><div class="row" style="gap:6px"><button class="b g" data-z="-1" style="flex:1">− mniejsze</button><button class="b g" data-z="1" style="flex:1">+ większe</button></div><div class="foot" style="margin:4px 0 0">Przewijaj w pionie i na boki, możesz też powiększać palcami.</div></div>
-  ${hy?'<div class="hban">⚠ UKŁAD HIPOTETYCZNY – HE niepotwierdzone</div>':''}${over?`<div class="swarn bad">⛔ Układ hipotetyczny sięga HE ${top}, a szafa ma tylko ${N} HE. Paneli nie da się zmieścić w tym układzie – sprawdź w szafie.</div>`:''}${NOTE_HTML(room,R)}
+  ${hy?'<div class="hban">⚠ UKŁAD HIPOTETYCZNY – HE niepotwierdzone</div>':''}${over?`<div class="swarn bad">⛔ Układ hipotetyczny sięga HE ${top}, a szafa ma tylko ${N} HE. Paneli nie da się zmieścić w tym układzie – sprawdź w szafie.</div>`:''}${NOTE_HTML(room,R)}${V.ynote||''}
   <div class="rkw"><div class="rkd${V.hyp?' hyp':''}" style="zoom:${z}"><div class="rhd"><b>${V.hyp?'Rear view – HIPOTETYCZNY (bez rysunku Schwarza)':'Rear view'}</b>${hdr.map(h=>`<div><span>${h[0]}</span>${esc(h[1])}</div>`).join('')}</div>
   <div class="rkb" style="height:calc(${NN}*var(--he))">${nums}<div class="rkx">${B.join('')}</div></div></div></div>
   ${miss.length?`<div class="swarn">Panele z kablami, których nie ma na rysunku Schwarza (HE nieznane): ${miss.map(q=>esc(q.p)+' '+(SV_NAME[q.t]||'')).join(', ')}.</div>`:''}
@@ -1450,16 +1463,18 @@ function pmSvg(M){
   const st=(x,w,txt,miss,y)=>{ const fs=Math.min(14,Math.max(9,(w-10)/(txt.length*.56))), gr=miss===2; return `<rect x="${x}" y="${y}" width="${w}" height="26" fill="${gr?'#eceff3':miss?'#fde0e0':'#fff'}" stroke="${gr?'#8a93a3':miss?'#b33':'#555'}" stroke-dasharray="${miss?'4 3':'0'}"/><text x="${x+w/2}" y="${y+18}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="Arial" font-weight="700" fill="${gr?'#5b6470':miss?'#a22':'#000'}">${esc(txt)}</text>`; };
   const x0=62, cw=(W-124)/4, rear=!!M.rear, mx=k=>x0+(rear?4-k:k-1)*cw, sy=rear?90:8;
   if(t==='LWL'){ for(let k=1;k<=4;k++){ const x=mx(k), m=M.mods[k];
+      s+=`<g data-mod="${k}" style="cursor:pointer">`;
       for(let j=0;j<3;j++) s+=`<rect x="${x+14+j*58}" y="${rear?18:40}" width="50" height="64" fill="#1f4fa8"/>`+[0,1,2,3].map(i=>`<rect x="${x+20+j*58+(i%2)*21}" y="${(rear?24:46)+Math.floor(i/2)*28}" width="16" height="22" fill="#f2ecd8"/>`).join('');
       const nx=rear?x+cw-30:x+4; s+=`<rect x="${nx}" y="${rear?30:56}" width="22" height="26" fill="#fff" stroke="#000"/><text x="${nx+11}" y="${rear?50:76}" text-anchor="middle" font-size="18" font-weight="700" font-family="Arial">${k}</text>`;
-      s+=st(x+4,cw-8,m?m.txt:(M.intent&&M.intent[k]?`${k} - pusta połowa – celowo`:`${k} - brak w liście`),m?0:(M.intent&&M.intent[k]?2:1),sy); } }
+      s+=st(x+4,cw-8,m?m.txt:(M.intent&&M.intent[k]?`${k} - pusta połowa – celowo`:`${k} - brak w liście`),m?0:(M.intent&&M.intent[k]?2:1),sy); s+='</g>'; } }
   else if(t==='CU'){ for(let k=1;k<=4;k++){ const x=mx(k), has=k<=M.cuN, m=M.cuMods[k];
-      if(!has){ s+=`<rect x="${x+4}" y="22" width="${cw-8}" height="62" fill="#222" stroke="#000"/><circle cx="${x+12}" cy="53" r="4" fill="#555"/><circle cx="${x+cw-12}" cy="53" r="4" fill="#555"/>`; continue; }
+      s+=`<g data-mod="${k}" style="cursor:pointer">`;
+      if(!has){ s+=`<rect x="${x+4}" y="22" width="${cw-8}" height="62" fill="#222" stroke="#000"/><circle cx="${x+12}" cy="53" r="4" fill="#555"/><circle cx="${x+cw-12}" cy="53" r="4" fill="#555"/>`+'</g>'; continue; }
       s+=`<rect x="${x+4}" y="14" width="${cw-8}" height="70" fill="#d8d8d8" stroke="#555"/>`;
       for(let i=0;i<6;i++){ const n=i+1, px=x+(rear?cw-34-26-i*30:34+i*30);
         s+=`<text x="${px+13}" y="30" text-anchor="middle" font-size="11" font-family="Arial" fill="#111">${String(n).padStart(2,'0')}</text><rect x="${px}" y="34" width="26" height="30" rx="2" fill="#2b2b2b"/><rect x="${px+6}" y="40" width="14" height="14" fill="#777"/>`; }
       const nx=rear?x+cw-30:x+8; s+=`<rect x="${nx}" y="40" width="20" height="24" fill="#fff" stroke="#000"/><text x="${nx+10}" y="58" text-anchor="middle" font-size="16" font-weight="700" font-family="Arial">${k}</text>`;
-      s+=st(x+4,cw-8,m?m.txt:'brak w liście',!m,90); } }
+      s+=st(x+4,cw-8,m?m.txt:'brak w liście',!m,90); s+='</g>'; } }
   else { for(let i=0;i<24;i++) s+=`<rect x="${70+i*37}" y="40" width="26" height="40" fill="#e9e9e9" stroke="#333"/>`; }
   if(t==='CU'){ // organizer pod panelem (Rosenberger-OSI 111A0453, 2 HE) – montaż później
     s+=`<rect x="0" y="128" width="${W}" height="52" fill="#2a2a2a"/>`+Array.from({length:39},(_,i)=>`<rect x="${26+i*25}" y="128" width="4" height="52" fill="#111"/>`).join('')+`<text x="14" y="144" font-size="11" font-family="Arial" fill="#aaa">111A0453 · cable manager</text><text x="${W/2}" y="160" text-anchor="middle" font-size="19" font-weight="700" font-family="Arial" fill="#e0302a">Rosenberger-OSI</text><text x="${W/2}" y="175" text-anchor="middle" font-size="11" font-family="Arial" font-style="italic" fill="#ddd">organizer – do montażu później</text>`; }
@@ -1475,7 +1490,7 @@ function pmOpen(room,R,p,t){
   $('pmB').innerHTML=`<div class="row" style="gap:6px;margin-bottom:6px"><button class="b${pmRear?' g':''}" data-pmv="0" style="flex:1">widok od przodu</button><button class="b${pmRear?'':' g'}" data-pmv="1" style="flex:1">widok od tyłu</button></div><div class="foot" style="margin:0 0 4px">${pmRear?'Tył (rear view jak Schwarz): moduł 1 z prawej, naklejki pod modułami.':'Przód jak w szafie: moduł 1 z lewej, naklejki nad modułami (LWL) / pod portami (RJ45).'}</div><div class="pmw">${pmSvg(M)}</div><div class="foot" style="margin:4px 0">Przewijaj na boki, możesz powiększać palcami.</div>${rows.join('')}<div class="swarn" style="margin-top:8px">🖨 ${M.tape.map(esc).join('<br>🖨 ')}</div>`;
   $('pm').classList.add('on'); }
 function sRender(){
-  const room=S.sRoom, R=S.sRack, P=sPanels(room,R), V=RACK_VIEW[room+' '+R]||(P.length?hypoView(P):null);
+  const room=S.sRoom, R=S.sRack, P=sPanels(room,R), V=RACK_VIEW[room+' '+R]||(P.length?(isLeaf(room,R)?leafView(room,R,P):hypoView(P)):null);
   $('sRoom').innerHTML=sRooms().map(r=>`<option${r===room?' selected':''}>${esc(r)}</option>`).join('');
   if(document.activeElement!==$('sRack')) $('sRack').value=R;
   if(!R){ $('sBody').innerHTML=`<div class="card"><div class="chips" style="margin:0">${sRacks(room).map(r=>`<button data-go="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`; return; }
@@ -1487,6 +1502,7 @@ function sRender(){
   if(S.sDraw){ $('sBody').innerHTML=`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b></div>`+dbtn+sDraw(room,R,V,P); return; }
   let h=dbtn+`<div class="card"><b style="font-size:17px">${esc(room)} ${esc(R)}</b><br>Z kablami: ${cnt('LWL')} × światłowód, ${cnt('CU')} × RJ45${cnt('')?`, ${cnt('')} × inne`:''}</div>`;
   h+=NOTE_HTML(room,R);
+  h+=(V&&V.ynote)||'';
   if(room==='RZ5B'&&R==='E11') h+='<div class="gnote">ℹ E11 wg widoku Schwarza i listy v3: P01–P04 ODF, P05 światłowód do B11 P08, P06 do E12 P02, P07 do F11 P04, P08 do D11 P05, P09 do F12 P02 (tylko 1+2), RJ45: P10 do E12 P01, P11 do E13/E15/E16/E17, P12 do E18–E20 (wg listy v3). Organizery będą montowane później.</div>';
   else if(room==='RZ5B'&&(!V||V.hyp)&&/11$/.test(R)&&P.some(q=>q.t==='LWL'&&q.p<='P04')) h+='<div class="swarn">⚠ W widokach A11 i E11 panele P01–P04 to ODF, a lista ma tu światłowód na P01–P04. Sprawdź w szafie.</div>';
   if(V&&!V.hyp) h+=`<details class="lst card"><summary>🗄 Cała szafa po HE wg Schwarza (tył, ${V.d})</summary>${V.l.map(v=>`<div class="sl"><b>HE ${v[0]}</b><span>${v[1]?esc(v[1])+' · '+SV_NAME[v[2]]+(v[3]?' · '+esc(v[3]):''):esc(v[3])}</span></div>`).join('')}</details>`;
@@ -1518,7 +1534,12 @@ $('bRack').onclick=()=>{
 $('sRoom').onchange=e=>{ S.sRoom=e.target.value; S.sRack=''; save(); sRender(); };
 $('sRack').addEventListener('change',e=>sSet(e.target.value));
 $('sPrev').onclick=()=>sStep(-1); $('sNext').onclick=()=>sStep(1);
-$('pmB').onclick=e=>{ const v=e.target.closest('[data-pmv]'); if(v&&pmLast){ pmRear=v.dataset.pmv==='1'; pmOpen(...pmLast); } };
+$('pmB').onclick=e=>{ const g=e.target.closest&&e.target.closest('[data-mod]'); if(g&&pmLast){ const k=+g.dataset.mod, M=pmModel(...pmLast); let t='', l=[];
+    if(M.t==='LWL'){ const m=M.mods[k]; t=m?m.txt:(M.intent&&M.intent[k]?'pusta połowa – celowo':'brak w liście'); if(m) l=[m.route+(m.len?' · '+m.len:'')+(m.sn?' · SN '+m.sn:'')]; }
+    else if(M.t==='CU'){ const m=M.cuMods[k]; t=m?m.txt:(k>M.cuN?'zaślepka (brak kabli)':'brak w liście'); const it=M.items.find(i=>k>=i.s&&k<i.s+i.n); if(m&&it) l=(it.n>1&&it.list[k-it.s]?[it.list[k-it.s]]:it.list).map(i=>i.route+(i.len?' · '+i.len:'')+(i.sn?' · SN '+i.sn:'')); }
+    let d=document.getElementById('pmD'); if(!d){ d=document.createElement('div'); d.id='pmD'; d.className='card'; $('pmB').prepend(d); }
+    d.innerHTML=`<b>Moduł ${k}</b>: ${esc(t)}${l.map(x=>'<br><small>'+esc(x)+'</small>').join('')}`; return; }
+  const v=e.target.closest('[data-pmv]'); if(v&&pmLast){ pmRear=v.dataset.pmv==='1'; pmOpen(...pmLast); } };
 $('pmX').onclick=()=>$('pm').classList.remove('on'); $('pm').onclick=e=>{ if(e.target.id==='pm') $('pm').classList.remove('on'); };
 $('sBody').onclick=e=>{
   const d=e.target.closest('[data-draw]'); if(d){ S.sDraw=!S.sDraw; save(); sRender(); window.scrollTo(0,0); return; }
